@@ -15,40 +15,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download SharpCompress and dependencies (NuGet)
-        shell: pwsh
-        run: ./getsharp.ps1
-
-      - name: Build Dosya Gezgini.exe
-        shell: pwsh
-        run: |
-          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-          if (!(Test-Path $csc)) { $csc = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe" }
-          if (!(Test-Path $csc)) { throw "csc.exe (.NET Framework 4.x) not found" }
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          $refs = @(); $res = @()
-          Get-ChildItem lib\*.dll | ForEach-Object { $refs += "/r:" + $_.FullName; $res += ("/resource:" + $_.FullName + "," + $_.Name) }
-          $res += "/resource:icons\win10.png,icons.win10.png"
-          $res += "/resource:icons\win11.png,icons.win11.png"
-          $src = Get-ChildItem src\*.cs | ForEach-Object { $_.FullName }
-          $common = @("/r:System.IO.Compression.dll", "/r:System.Windows.Forms.dll", "/r:System.Drawing.dll", "/r:System.Core.dll") + $refs + $res
-          & $csc /nologo /target:winexe /optimize+ /platform:anycpu "/out:dist\Dosya Gezgini.exe" /win32icon:app.ico /win32manifest:app.manifest @common @src
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - name: Build Dosya Gezgini-Setup.exe
-        shell: pwsh
-        run: |
-          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-          if (!(Test-Path $csc)) { $csc = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe" }
-          $res = @()
-          Get-ChildItem lib\*.dll | ForEach-Object { $res += ("/resource:" + $_.FullName + "," + $_.Name) }
-          $res += ('/resource:"' + (Resolve-Path "dist\Dosya Gezgini.exe").Path + '","Dosya Gezgini.exe"')
-          & $csc /nologo /target:winexe /optimize+ /platform:x64 "/out:dist\Dosya Gezgini-Setup.exe" /win32icon:app.ico /win32manifest:setup\app.manifest /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll @res setup\Setup.cs setup\AssemblyInfo.cs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # build-setup.bat runs getsharp.ps1 (SharpCompress from NuGet), builds
+      # "Dosya Gezgini.exe" and then "Dosya Gezgini-Setup.exe" with the same flags as a local build.
+      - name: Build application and installer
+        shell: cmd
+        env:
+          NOPAUSE: "1"
+        run: call ".uild-setup.bat"
 
       - name: Package portable ZIP
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Move-Item "Dosya Gezgini.exe", "Dosya Gezgini-Setup.exe" dist
           $pkg = "package\cikis"
           New-Item -ItemType Directory -Force -Path "$pkg\src", "$pkg\setup", "$pkg\icons" | Out-Null
           Copy-Item "dist\Dosya Gezgini.exe" $pkg

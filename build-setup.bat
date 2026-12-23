@@ -8,7 +8,7 @@ if not exist "%CSC%" goto nocsc
 
 rem 1) Build the main application (Dosya Gezgini.exe)
 set NOPAUSE=1
-call build.bat
+call "%~dp0build.bat"
 set NOPAUSE=
 if errorlevel 1 goto fail
 if not exist "Dosya Gezgini.exe" goto fail
