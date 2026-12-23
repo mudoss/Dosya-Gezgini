@@ -1,0 +1,23 @@
+# Build output
+*.exe
+*.pdb
+*.obj
+bin/
+obj/
+publish/
+dist/
+
+# Downloaded third-party libraries (fetched by getsharp.ps1)
+lib/*.dll
+lib/*.bak-*
+
+# User data
+*.user
+*.suo
+.vs/
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.idea/
+.vscode/

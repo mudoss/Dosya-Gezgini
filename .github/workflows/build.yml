@@ -1,0 +1,69 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download SharpCompress and dependencies (NuGet)
+        shell: pwsh
+        run: ./getsharp.ps1
+
+      - name: Build Dosya Gezgini.exe
+        shell: pwsh
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if (!(Test-Path $csc)) { $csc = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe" }
+          if (!(Test-Path $csc)) { throw "csc.exe (.NET Framework 4.x) not found" }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $refs = @(); $res = @()
+          Get-ChildItem lib\*.dll | ForEach-Object { $refs += "/r:" + $_.FullName; $res += ("/resource:" + $_.FullName + "," + $_.Name) }
+          $res += "/resource:icons\win10.png,icons.win10.png"
+          $res += "/resource:icons\win11.png,icons.win11.png"
+          $src = Get-ChildItem src\*.cs | ForEach-Object { $_.FullName }
+          $common = @("/r:System.IO.Compression.dll", "/r:System.Windows.Forms.dll", "/r:System.Drawing.dll", "/r:System.Core.dll") + $refs + $res
+          & $csc /nologo /target:winexe /optimize+ /platform:anycpu "/out:dist\Dosya Gezgini.exe" /win32icon:app.ico /win32manifest:app.manifest @common @src
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build Dosya Gezgini-Setup.exe
+        shell: pwsh
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if (!(Test-Path $csc)) { $csc = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe" }
+          $res = @()
+          Get-ChildItem lib\*.dll | ForEach-Object { $res += ("/resource:" + $_.FullName + "," + $_.Name) }
+          $res += ('/resource:"' + (Resolve-Path "dist\Dosya Gezgini.exe").Path + '","Dosya Gezgini.exe"')
+          & $csc /nologo /target:winexe /optimize+ /platform:x64 "/out:dist\Dosya Gezgini-Setup.exe" /win32icon:app.ico /win32manifest:setup\app.manifest /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll @res setup\Setup.cs setup\AssemblyInfo.cs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Package portable ZIP
+        shell: pwsh
+        run: |
+          $pkg = "package\cikis"
+          New-Item -ItemType Directory -Force -Path "$pkg\src", "$pkg\setup", "$pkg\icons" | Out-Null
+          Copy-Item "dist\Dosya Gezgini.exe" $pkg
+          Copy-Item app.ico, app.manifest, build.bat, build-setup.bat, unregister.bat, getsharp.ps1, README.txt $pkg
+          Copy-Item lib\*.dll "$pkg\lib"
+          Copy-Item icons\*.png "$pkg\icons"
+          Copy-Item src\*.cs "$pkg\src"
+          Copy-Item setup\*.cs, setup\app.manifest "$pkg\setup"
+          Compress-Archive -Path $pkg -DestinationPath "dist\Dosya Gezgini.zip" -Force
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dosya-Gezgini-win-x64
+          path: |
+            dist/Dosya Gezgini.exe
+            dist/Dosya Gezgini-Setup.exe
+            dist/Dosya Gezgini.zip
