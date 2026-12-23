@@ -7,6 +7,10 @@ It is written in C# on .NET Framework 4.x (WinForms) and compiles to a single na
 ![.NET](https://img.shields.io/badge/.NET%20Framework-4.x-512BD4)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
+## Screenshot
+
+![Main window](docs/screenshots/main-window.png)
+
 ## Features
 
 - **Tabs** — `Ctrl+T` new tab, `Ctrl+W` close, `Ctrl+Tab` / `Ctrl+Shift+Tab` cycle, `Ctrl+1..9` jump, `Ctrl+Shift+T` reopen a closed tab; session and open tabs are restored on the next start.
