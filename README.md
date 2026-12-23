@@ -27,9 +27,11 @@ It is written in C# on .NET Framework 4.x (WinForms) and compiles to a single na
 
 ## Download
 
-Grab the latest **`Dosya Gezgini-Setup.exe`** or the portable **`Dosya Gezgini.zip`** from the [Releases](https://github.com/mudoss/Dosya-Gezgini/releases) page.
+Grab the latest **`Dosya.Gezgini-Setup.exe`** or the portable **`Dosya.Gezgini.zip`** from the [Releases](https://github.com/mudoss/Dosya-Gezgini/releases) page.
 
-### Installer (`Dosya Gezgini-Setup.exe`)
+*(GitHub replaces spaces in release asset names with dots; inside the ZIP and in the build output the files keep their original names: `Dosya Gezgini.exe`, `Dosya Gezgini-Setup.exe`.)*
+
+### Installer (`Dosya.Gezgini-Setup.exe`)
 
 A single EXE that carries both the application and the setup. Run it (it asks for administrator rights):
 
@@ -39,7 +41,7 @@ A single EXE that carries both the application and the setup. Run it (it asks fo
 
 Uninstall from *Apps & features*, or run `Kaldir.exe --uninstall` in the install folder. Uninstalling restores Windows Explorer as the default and removes the auto-start entry.
 
-### Portable (`Dosya Gezgini.zip`)
+### Portable (`Dosya.Gezgini.zip`)
 
 Extract the archive and run `build.bat` once (it downloads SharpCompress from NuGet — internet needed), then run `Dosya Gezgini.exe`. The portable edition needs no installation; `unregister.bat` undoes the Explorer registration and auto-start.
 
