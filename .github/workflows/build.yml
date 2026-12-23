@@ -21,7 +21,7 @@ jobs:
         shell: cmd
         env:
           NOPAUSE: "1"
-        run: call .uild-setup.bat
+        run: call .\build-setup.bat
 
       - name: Package portable ZIP
         shell: pwsh
