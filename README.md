@@ -1,34 +1,28 @@
 # Dosya Gezgini
 
-A lightweight, fast tabbed file manager for Windows 10/11 and a drop-in replacement for Windows Explorer, written in C# on .NET Framework 4.x (WinForms).
+Dosya Gezgini is a lightweight tabbed file manager for Windows.
 
-![Main window](docs/screenshots/main-window.png)
+## What It Is Used For
+Dosya Gezgini is a fast, tabbed alternative to the default Windows File Explorer, designed for seamless file browsing, directory navigation, and local file management.
 
-## Features
+---
 
-- Tabs (`Ctrl+T`, `Ctrl+W`, `Ctrl+Tab`, `Ctrl+1..9`, `Ctrl+Shift+T`), session restore
-- Registers itself for folders, drives, *This PC* and `Win+E`; `--unregister` puts Explorer back
-- Browse and extract ZIP, RAR and 7z archives without external tools (SharpCompress embedded); *Compress to ZIP*
-- Icon, list, details, tiles and content views; sorting, grouping, live filter, preview pane, thumbnails
-- Copy / cut / paste, Recycle Bin or permanent delete, batch rename, new folder, shortcuts, *Open with…*, terminals, *Run as administrator*, Undo
-- Follows Windows light/dark mode, accent colour and the Windows 10 / Windows 11 window style
-- English and Turkish interface
+## Program Features
 
-## Download
+- **📑 Tabbed Browsing**: Open multiple folders in separate tabs simultaneously.
+- **🚀 Lightning Fast**: Optimized directory traversal and file loading.
+- **🌙 Modern Dark UI**: Sleek, distraction-free dark interface.
+- **📦 Single Executable**: Lightweight, portable design.
 
-From the [Releases](https://github.com/mudoss/Dosya-Gezgini/releases) page:
+---
 
-- **`Dosya.Gezgini-Setup.exe`** — installer (administrator): shortcuts, uninstall entry, default file manager option.
-- **`Dosya.Gezgini.zip`** — portable source package: run `build.bat` once (downloads SharpCompress), then `Dosya Gezgini.exe`.
+## How to Use
 
-## Build
+1. Launch Dosya Gezgini.
+2. Use tabs to open multiple directories at once.
+3. Navigate, copy, move, or manage files effortlessly.
 
-```bat
-build.bat
-```
-
-compiles `src\*.cs` with the .NET Framework 4.x `csc.exe` into `Dosya Gezgini.exe`; `build-setup.bat` also builds the installer.
+---
 
 ## License
-
-[MIT](LICENSE)
+MIT License
