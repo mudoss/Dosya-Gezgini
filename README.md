@@ -1,5 +1,7 @@
 # Dosya Gezgini
 
+![Preview](docs/screenshots/main-window.png)
+
 Dosya Gezgini is a lightweight tabbed file manager for Windows.
 
 ## What It Is Used For
@@ -13,6 +15,12 @@ Dosya Gezgini is a fast, tabbed alternative to the default Windows File Explorer
 - **🚀 Lightning Fast**: Optimized directory traversal and file loading.
 - **🌙 Modern Dark UI**: Sleek, distraction-free dark interface.
 - **📦 Single Executable**: Lightweight, portable design.
+
+---
+
+## Screenshots / Previews
+
+![Preview](docs/screenshots/main-window.png)
 
 ---
 
