@@ -1,7 +1,5 @@
 # Dosya Gezgini
 
-![Preview](docs/screenshots/main-window.png)
-
 Dosya Gezgini is a lightweight tabbed file manager for Windows.
 
 ## What It Is Used For
