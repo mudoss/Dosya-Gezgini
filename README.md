@@ -31,4 +31,10 @@ Dosya Gezgini is a fast, tabbed alternative to the default Windows File Explorer
 ---
 
 ## License
-MIT License
+
+Dosya Gezgini is licensed under the **PolyForm Noncommercial License 1.0.0** — see [LICENSE](LICENSE) or <https://polyformproject.org/licenses/noncommercial/1.0.0>.
+
+- **Allowed:** personal and other non-commercial use (study, hobby projects, private entertainment, research, non-commercial organizations).
+- **Not allowed:** commercial use, commercial distribution, or selling the software.
+
+Copyright (c) 2026 mudoss. For commercial licensing, contact the author.
