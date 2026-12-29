@@ -26,12 +26,16 @@ namespace Dosya_Gezgini
         [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
         [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
 
-        class Job { public string Path, Key; public int Px; }
+        class Job { public string Path, Key; public int Px, Tries; public DateTime Due; }
 
         static readonly Dictionary<string, Node> cache = new Dictionary<string, Node>();
         static readonly LinkedList<string> cacheOrder = new LinkedList<string>();
         class Node { public Bitmap Bmp; public LinkedListNode<string> Order; }
-        static readonly HashSet<string> pending = new HashSet<string>(), none = new HashSet<string>();
+        static readonly HashSet<string> pending = new HashSet<string>(), failed = new HashSet<string>();
+        // Windows bazen ilk denemede resim vermez (dosya meşgul, kopyalanıyor, çözücü zaman aşımı).
+        // Kalıcı "yok" saymadan önce aralıklarla yeniden denenir.
+        static readonly List<Job> retry = new List<Job>();
+        static readonly int[] retryMs = { 1500, 5000, 15000 };
         static readonly LinkedList<Job> queue = new LinkedList<Job>();
         static readonly object lk = new object();
         static Thread worker;
@@ -72,13 +76,13 @@ namespace Dosya_Gezgini
         // Önbellekte varsa döner; yoksa sıraya alır ve null döner (hazır olunca Ready olayı gelir)
         public static Bitmap Get(FileItem it, int px)
         {
-            int bucket = px <= 48 ? 48 : px <= 96 ? 96 : 176;
-            string key = it.FullPath + "|" + bucket + "|" + it.Modified.Ticks;
+            int bucket = Bucket(px);
+            string key = Key(it, bucket);
             lock (lk)
             {
                 Node n;
                 if (cache.TryGetValue(key, out n)) return n.Bmp; // onbellekte hazir: bir kez uretilmis resmi oldugu gibi dondur
-                if (none.Contains(key)) return null;
+                if (failed.Contains(key)) return null;
                 if (pending.Add(key))
                 {
                     queue.AddLast(new Job { Path = it.FullPath, Key = key, Px = bucket });   // çizim sırası (üstten alta) korunur; görünen öğeler önce yüklenir
@@ -94,6 +98,15 @@ namespace Dosya_Gezgini
             return null;
         }
 
+        static int Bucket(int px) { return px <= 48 ? 48 : px <= 96 ? 96 : 176; }
+        static string Key(FileItem it, int bucket) { return it.FullPath + "|" + bucket + "|" + it.Modified.Ticks; }
+
+        // En az bir deneme başarısız olduysa true: çağıran boş çerçeve yerine dosya simgesini çizer.
+        public static bool Failed(FileItem it, int px)
+        {
+            lock (lk) return failed.Contains(Key(it, Bucket(px)));
+        }
+
         static void Work()
         {
             while (true)
@@ -101,17 +114,34 @@ namespace Dosya_Gezgini
                 Job j;
                 lock (lk)
                 {
-                    while (queue.Count == 0) Monitor.Wait(lk);
+                    while (true)
+                    {
+                        int wait = Timeout.Infinite;
+                        for (int i = retry.Count - 1; i >= 0; i--)
+                        {
+                            double ms = (retry[i].Due - DateTime.UtcNow).TotalMilliseconds;
+                            if (ms <= 0) { queue.AddLast(retry[i]); retry.RemoveAt(i); }
+                            else if (wait == Timeout.Infinite || ms < wait) wait = (int)ms + 1;
+                        }
+                        if (queue.Count > 0) break;
+                        Monitor.Wait(lk, wait);
+                    }
                     j = queue.First.Value; queue.RemoveFirst();
                 }
                 Bitmap bmp = null;
-                try { bmp = Load(j.Path, j.Px); } catch { }
+                string why = "";
+                // 1) gömülü kapak  2) Windows küçük resim servisi  3) küçük resim sağlayıcısı doğrudan bu süreçte
+                try { bmp = FromCover(j.Path); } catch (Exception ex) { why += " kapak=" + ex.Message; }
+                if (bmp == null) try { bmp = Load(j.Path, j.Px, ref why); } catch (Exception ex) { why += " servis=" + ex.Message; }
+                if (bmp == null) try { bmp = LoadDirect(j.Path, j.Px, ref why); } catch (Exception ex) { why += " saglayici=" + ex.Message; }
+                if (bmp == null && j.Tries >= retryMs.Length) Log(j.Path + " |" + why);
                 if (bmp != null) bmp = FitOnce(bmp, j.Px); // kabuk buyuk dondurebilir; bir kez kucult, hep onu kullan
                 lock (lk)
                 {
-                    pending.Remove(j.Key);
                     if (bmp != null)
                     {
+                        pending.Remove(j.Key);
+                        failed.Remove(j.Key);
                         Node old;
                         if (cache.TryGetValue(j.Key, out old)) { try { old.Bmp.Dispose(); } catch { } cache.Remove(j.Key); if (old.Order != null) cacheOrder.Remove(old.Order); }
                         while (cache.Count > 600 && cacheOrder.Count > 0)
@@ -123,7 +153,16 @@ namespace Dosya_Gezgini
                         nd.Order = cacheOrder.AddLast(j.Key);
                         cache[j.Key] = nd;
                     }
-                    else none.Add(j.Key);
+                    else
+                    {
+                        failed.Add(j.Key);
+                        if (j.Tries < retryMs.Length)
+                        {
+                            j.Due = DateTime.UtcNow.AddMilliseconds(retryMs[j.Tries++]);
+                            retry.Add(j);   // pending'de kalır: çizim aynı işi ikinci kez sıraya almasın
+                        }
+                        else pending.Remove(j.Key);
+                    }
                 }
                 App.Post(() => { if (Ready != null) Ready(); });
             }
@@ -146,7 +185,73 @@ namespace Dosya_Gezgini
             return dst;
         }
 
-        static Bitmap Load(string path, int px)
+        static Bitmap FromCover(string path)
+        {
+            // Videoda önce kare istenir; gömülü kapak yalnızca ses dosyaları için kullanılır.
+            string e = System.IO.Path.GetExtension(path).ToLowerInvariant();
+            if (e != ".mp3" && e != ".flac" && e != ".m4a") return null;
+            var data = CoverArt.Read(path);
+            if (data == null) return null;
+            using (var ms = new System.IO.MemoryStream(data))
+            using (var img = Image.FromStream(ms))
+            {
+                var bmp = new Bitmap(img.Width, img.Height, PixelFormat.Format32bppPArgb);
+                using (var g = Graphics.FromImage(bmp)) g.DrawImage(img, new Rectangle(0, 0, bmp.Width, bmp.Height));
+                return bmp;
+            }
+        }
+
+        [ComImport, Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IShellItem { [PreserveSig] int BindToHandler(IntPtr pbc, ref Guid bhid, ref Guid riid, out IntPtr ppv); }
+
+        [ComImport, Guid("e357fccd-a995-4576-b01f-234630154e96"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IThumbnailProvider { [PreserveSig] int GetThumbnail(int cx, out IntPtr phbm, out int alpha); }
+
+        // Önbellek servisini atlar: dosya türünün küçük resim sağlayıcısını doğrudan çağırır.
+        static Bitmap LoadDirect(string path, int px, ref string why)
+        {
+            Guid iid = typeof(IShellItem).GUID;
+            IntPtr pv;
+            if (SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out pv) != 0 || pv == IntPtr.Zero) return null;
+            object o = Marshal.GetObjectForIUnknown(pv);
+            Marshal.Release(pv);
+            object provider = null;
+            try
+            {
+                Guid bhid = new Guid("7b2e650a-8e20-4f4a-b09e-6597afc72fb0");   // BHID_ThumbnailHandler
+                Guid pid = typeof(IThumbnailProvider).GUID;
+                IntPtr pp;
+                int hr = ((IShellItem)o).BindToHandler(IntPtr.Zero, ref bhid, ref pid, out pp);
+                if (hr != 0 || pp == IntPtr.Zero) { why += " baglanma=0x" + hr.ToString("X8"); return null; }
+                provider = Marshal.GetObjectForIUnknown(pp);
+                Marshal.Release(pp);
+                IntPtr hbm; int alpha;
+                hr = ((IThumbnailProvider)provider).GetThumbnail(px, out hbm, out alpha);
+                if (hr != 0 || hbm == IntPtr.Zero) { why += " saglayici=0x" + hr.ToString("X8"); return null; }
+                try { return FromHBitmap(hbm); }
+                finally { DeleteObject(hbm); }
+            }
+            finally
+            {
+                if (provider != null) Marshal.ReleaseComObject(provider);
+                Marshal.ReleaseComObject(o);
+            }
+        }
+
+        // Küçük resim alınamayan dosyalar ve Windows'un döndürdüğü hata kodu
+        static void Log(string line)
+        {
+            try
+            {
+                string f = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "DosyaGezgini_kucukresim.log");
+                var fi = new System.IO.FileInfo(f);
+                if (fi.Exists && fi.Length > 200000) fi.Delete();
+                System.IO.File.AppendAllText(f, line + Environment.NewLine);
+            }
+            catch { }
+        }
+
+        static Bitmap Load(string path, int px, ref string why)
         {
             Guid iid = new Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b");
             IntPtr pv;
@@ -158,7 +263,8 @@ namespace Dosya_Gezgini
                 var fac = (IShellItemImageFactory)o;
                 IntPtr hbm;
                 // 8 = yalnızca küçük resim (simge değil), 1 = daha büyük boyut olabilir
-                if (fac.GetImage(new SIZE { cx = px, cy = px }, 8 | 1, out hbm) != 0 || hbm == IntPtr.Zero) return null;
+                int hr = fac.GetImage(new SIZE { cx = px, cy = px }, 8 | 1, out hbm);
+                if (hr != 0 || hbm == IntPtr.Zero) { why += " servis=0x" + hr.ToString("X8"); return null; }
                 try { return FromHBitmap(hbm); }
                 finally { DeleteObject(hbm); }
             }

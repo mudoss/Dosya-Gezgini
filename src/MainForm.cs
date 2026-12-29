@@ -13,7 +13,7 @@ namespace Dosya_Gezgini
         public string Pending = "", PendingSelect, PendingB; public bool Started, Quiet;
     }
 
-    class MainForm : Form
+    partial class MainForm : Form
     {
         TabStrip tabs; Panel addrRow, content, line, line2, gap1, gap2; VSplit splitter;
         PreviewPane preview; VSplit previewSplitter;
@@ -158,6 +158,7 @@ namespace Dosya_Gezgini
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
+            StartLayoutGuard();
             BeginInvoke((Action)(() => { composited = false; UpdateStyles(); Invalidate(true); }));
             // Pencere beklenenden farklı DPI'lı monitörde açıldıysa (ör. büyütülmüş açılış) ölçeği düzelt.
             float act = Native.DpiScaleOfWindow(Handle, formScale);
@@ -211,7 +212,7 @@ namespace Dosya_Gezgini
             }
             float r = target / formScale;
             Theme.Scale = formScale; // sütun genişlikleri eski ölçekle 96 DPI birimine çevrilip kaydedilir
-            EachPane(p => { if (p.Host == this) p.SaveColumns(); });
+            ColumnGuard.ByUser = false; // Windows'un ölçeklediği genişlikler kaydedilmez; ayarlardaki değerler geçerli
             SuspendLayout();
             try
             {
@@ -581,6 +582,7 @@ namespace Dosya_Gezgini
             Settings.Session = l; Settings.SessionActive = Math.Max(0, tabs.Active);
             Settings.Maximized = WindowState == FormWindowState.Maximized;
             var r = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+            if (displayDirty && !userBounds.IsEmpty) { r = userBounds; Settings.Maximized = userMax; }
             if (r.Width > 200 && r.Height > 200) Settings.Bounds = r;
             Settings.Save();
         }
@@ -1037,12 +1039,16 @@ namespace Dosya_Gezgini
 
         protected override void WndProc(ref Message m)
         {
+            GuardBefore(ref m);
             if (m.Msg == 0x02E0) // WM_DPICHANGED: başka DPI'lı monitöre taşındı; Windows önerilen konumu lParam'da verir
             {
                 float ns = ((int)((long)m.WParam & 0xFFFF)) / 96f;
                 var rc = (Native.RECT)System.Runtime.InteropServices.Marshal.PtrToStructure(m.LParam, typeof(Native.RECT));
                 ApplyScale(ns, Rectangle.FromLTRB(rc.Left, rc.Top, rc.Right, rc.Bottom));
                 m.Result = IntPtr.Zero;
+                // Liste denetimi DPI değişiminde sütunları kendi de ölçekler; kayıtlı genişlikleri yeniden uygula.
+                BeginInvoke((Action)RestoreColumns);
+                GuardAfter(0x0047);
                 return;
             }
             if (m.Msg == 0x0014) // WM_ERASEBKGND: beyaz yanıp sönmeyi engelle
@@ -1055,6 +1061,7 @@ namespace Dosya_Gezgini
             if (m.Msg == Native.WM_INITMENUPOPUP || m.Msg == Native.WM_DRAWITEM || m.Msg == Native.WM_MEASUREITEM || m.Msg == Native.WM_MENUCHAR)
                 if (ShellMenu.HandleMsg(ref m)) return;
             base.WndProc(ref m);
+            GuardAfter(m.Msg);
         }
 
         bool TextFocused()

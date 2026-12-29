@@ -266,8 +266,12 @@ namespace Dosya_Gezgini
             {
                 switch (m.Msg)
                 {
+                    case 0x0203: // WM_LBUTTONDBLCLK: bölücüye çift tıklayıp sığdırma
+                        ColumnGuard.ByUser = true;
+                        break;
                     case 0x0201: // WM_LBUTTONDOWN
                         {
+                            ColumnGuard.ByUser = true;
                             downPt = Pt(m.LParam); dragging = false;
                             uint fl; int idx = Hit(downPt, out fl);
                             bool onItem = idx > 0 && (fl & 0x2) != 0 && (fl & 0xC) == 0;   // başlık gövdesi, bölücü değil
@@ -683,6 +687,7 @@ namespace Dosya_Gezgini
         public void BuildColumns()
         {
             building = true; order = null;
+            ColumnGuard.ByUser = false;
             List.BeginUpdate();
             List.Columns.Clear();
             foreach (var c in Settings.Columns)
@@ -698,9 +703,11 @@ namespace Dosya_Gezgini
         void SaveColumnState()
         {
             if (building || IsDisposed || ViewMode == 7) return;
+            // Yalnızca kullanıcının yaptığı değişiklik kaydedilir (başlıkta tıklama/sürükleme veya Ctrl+artı).
+            if (!ColumnGuard.ByUser && (Control.ModifierKeys & Keys.Control) == 0) return;
             var vis = List.Columns.Cast<ColumnHeader>().OrderBy(c => c.DisplayIndex).ToList();
             var nl = new List<ColState>();
-            foreach (var h in vis) nl.Add(new ColState { Id = (int)h.Tag, Width = Math.Max(40, (int)(h.Width / Theme.Scale)), Visible = true });
+            foreach (var h in vis) nl.Add(new ColState { Id = (int)h.Tag, Width = Math.Max(40, (int)Math.Round(h.Width / (Host != null ? Host.UiScale : Theme.Scale))), Visible = true });
             foreach (var c in Settings.Columns) if (!c.Visible) nl.Add(c);
             Settings.Columns = nl;
             Settings.Save();
@@ -1262,7 +1269,7 @@ namespace Dosya_Gezgini
                 // Küçük resim henüz hazır değilse gerçek simgeyi çizme: önce simge, sonra küçük resim titremesi olur.
                 // Görünüm değişirken (özellikle Ayrıntılardan simge görünümüne geçişte) önce boş çerçeve çizilir;
                 // küçük resim hazır olunca Ready -> OnThumbReady ile yeniden çizilir.
-                if (px >= Theme.S(30))
+                if (px >= Theme.S(30) && !Thumbs.Failed(it, px))
                 {
                     var r = new Rectangle(x, y, px, px);
                     int rad = Theme.Win11 ? Math.Max(2, px / 16) : 0;
