@@ -408,6 +408,39 @@ namespace Dosya_Gezgini
             return ext.Length > 1 ? ext.Substring(1).ToUpperInvariant() + " " + Theme.L("Dosyası", "File") : Theme.L("Dosya", "File");
         }
 
+        static readonly Dictionary<int, Bitmap> trimCache = new Dictionary<int, Bitmap>();
+
+        // Simgenin saydam kenar boşlukları kırpılmış büyük hali.
+        public static Bitmap TrimmedFor(int index)
+        {
+            if (small == IntPtr.Zero) Init();
+            Bitmap res;
+            if (trimCache.TryGetValue(index, out res)) return res;
+            IntPtr list = jumbo != IntPtr.Zero ? jumbo : large;
+            IntPtr hi = list == IntPtr.Zero ? IntPtr.Zero : Native.ImageList_GetIcon(list, index, 1);
+            if (hi == IntPtr.Zero) return null;
+            try
+            {
+                using (var ic = Icon.FromHandle(hi))
+                using (var b = ic.ToBitmap())
+                {
+                    int l = b.Width, t = b.Height, r = -1, bt = -1;
+                    for (int yy = 0; yy < b.Height; yy++)
+                        for (int xx = 0; xx < b.Width; xx++)
+                            if (b.GetPixel(xx, yy).A > 32)
+                            {
+                                if (xx < l) l = xx; if (xx > r) r = xx;
+                                if (yy < t) t = yy; if (yy > bt) bt = yy;
+                            }
+                    if (r < 0) return null;
+                    res = b.Clone(Rectangle.FromLTRB(l, t, r + 1, bt + 1), System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                }
+            }
+            finally { Native.DestroyIcon(hi); }
+            trimCache[index] = res;
+            return res;
+        }
+
         static readonly Dictionary<long, Bitmap> bigCache = new Dictionary<long, Bitmap>();
 
         // px boyutuna gerçekten ölçekleyerek çizer (48 px: büyük liste, daha büyük: dev simge listesi)

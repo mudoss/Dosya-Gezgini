@@ -1255,6 +1255,72 @@ namespace Dosya_Gezgini
         // ------------------------------------------------------------ çizim
         int TotalColsWidth() { int w = 0; foreach (var c in Order()) w += c.Width; return w; }
 
+        static bool IsSubtitle(FileItem it)
+        {
+            if (it.IsDir || it.Kind != 0) return false;
+            switch ((it.Ext ?? "").ToLowerInvariant())
+            {
+                case ".srt": case ".ass": case ".ssa": case ".sub": case ".vtt": return true;
+                default: return false;
+            }
+        }
+
+        // Altyazı simgesi, eşleşen videonun küçük resim çerçevesiyle aynı boyut ve hizada çizilir.
+        bool DrawSubtitle(Graphics g, FileItem sub, int x, int y, int px, bool dim)
+        {
+            var icon = ShellIcons.TrimmedFor(ShellIcons.IndexFor(sub));
+            if (icon == null) return false;
+            var size = new Size(1600, 900); // eşleşen video yoksa 16:9
+            foreach (var v in view)
+            {
+                if (v.IsDir || !Thumbs.IsVideo(v) || string.IsNullOrEmpty(v.FullPath)) continue;
+                string stem = System.IO.Path.GetFileNameWithoutExtension(v.FullPath) + ".";
+                if (!System.IO.Path.GetFileName(sub.FullPath).StartsWith(stem, StringComparison.OrdinalIgnoreCase)) continue;
+                var tb = Thumbs.Get(v, px);
+                if (tb != null) size = tb.Size;
+                break;
+            }
+            var r = Thumbs.FrameRect(size, x, y, px);
+            DrawWidened(g, icon, r, dim);
+            return true;
+        }
+
+        // Yazı esnemesin diye simge oranlı ölçeklenir; eksik genişlik yazının iki yanındaki boş sütunlardan uzatılır.
+        static void DrawWidened(Graphics g, Bitmap icon, Rectangle r, bool dim)
+        {
+            float sc = Math.Min((float)r.Width / icon.Width, (float)r.Height / icon.Height);
+            int w = Math.Max(1, (int)Math.Round(icon.Width * sc)), h = Math.Max(1, (int)Math.Round(icon.Height * sc));
+            using (var scaled = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppPArgb))
+            {
+                using (var sg = Graphics.FromImage(scaled))
+                {
+                    sg.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                    sg.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                    sg.DrawImage(icon, new Rectangle(0, 0, w, h));
+                }
+                var oldI = g.InterpolationMode; var oldP = g.PixelOffsetMode;
+                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
+                g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
+                using (var ia = new System.Drawing.Imaging.ImageAttributes())
+                {
+                    ia.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix { Matrix33 = dim ? 0.5f : 1f });
+                    int extra = r.Width - w, c1 = w * 12 / 100, c2 = w * 88 / 100;
+                    int x = r.X, y = r.Y + (r.Height - h) / 2;
+                    Action<int, int, int> part = (sx, sw, dw) =>
+                    {
+                        if (sw > 0 && dw > 0) g.DrawImage(scaled, new Rectangle(x, y, dw, h), sx, 0, sw, h, GraphicsUnit.Pixel, ia);
+                        x += dw;
+                    };
+                    part(0, c1, c1);
+                    part(c1, 1, extra / 2);
+                    part(c1, c2 - c1, c2 - c1);
+                    part(c2, 1, extra - extra / 2);
+                    part(c2, w - c2, w - c2);
+                }
+                g.InterpolationMode = oldI; g.PixelOffsetMode = oldP;
+            }
+        }
+
         // Uygulamanın kendi simgesi; exe/kısayol ve özel simgeli klasörlerde dosyanın gerçek simgesi
         void DrawIcon(Graphics g, FileItem it, int x, int y, int px, bool dim)
         {
@@ -1269,7 +1335,7 @@ namespace Dosya_Gezgini
                 // Küçük resim henüz hazır değilse gerçek simgeyi çizme: önce simge, sonra küçük resim titremesi olur.
                 // Görünüm değişirken (özellikle Ayrıntılardan simge görünümüne geçişte) önce boş çerçeve çizilir;
                 // küçük resim hazır olunca Ready -> OnThumbReady ile yeniden çizilir.
-                if (px >= Theme.S(30) && !Thumbs.Failed(it, px))
+                if (px >= Theme.S(30))
                 {
                     var r = new Rectangle(x, y, px, px);
                     int rad = Theme.Win11 ? Math.Max(2, px / 16) : 0;
@@ -1282,6 +1348,7 @@ namespace Dosya_Gezgini
                     return;
                 }
             }
+            if (Settings.Thumbnails && px >= Theme.S(40) && IsSubtitle(it) && DrawSubtitle(g, it, x, y, px, dim)) return;
             // Dosya simgeleri: rustyfiles Windows teması gibi gerçek kabuk simgesi (AppIcons çizimi kullanılmıyor)
             string picName = PicIcons.NameFor(it);
             if (picName != null && PicIcons.DrawName(g, picName, x, y, px, dim, Theme.Win11)) return; // renkli Windows tarzı set

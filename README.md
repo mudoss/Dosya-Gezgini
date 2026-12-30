@@ -16,6 +16,7 @@ Dosya Gezgini, Windows'un kendi Dosya Gezgini'ne hızlı ve sekmeli bir alternat
 - **🗜️ Arşivler klasör gibi**: ZIP, RAR ve 7z dosyalarını (kendinden açılan `.exe` arşivleri dahil) önce çıkarmadan açın.
 - **🖼️ Zengin küçük resimler**: resimler, videolar ve mp3 / flac / m4a dosyalarına gömülü albüm kapakları; yüklenemeyen küçük resim kendiliğinden yeniden denenir.
 - **⚡ Hızlı başlangıç**: Windows ile arka planda başlar, bir klasör anında açılır; Ayarlar'dan kapatılabilir.
+- **💬 Altyazı simgesi**: `.srt`, `.ass`, `.ssa`, `.sub`, `.vtt` dosyaları, yanındaki videonun küçük resmiyle aynı boyut ve hizada kendi SRT simgesiyle gösterilir.
 - **🎨 Windows 10 / 11 görünümü**: Windows sürümünüze ve vurgu renginize uyar.
 
 ---

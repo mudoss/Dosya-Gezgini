@@ -103,7 +103,7 @@ namespace Dosya_Gezgini
             if (DocExt.Contains(e)) return "doc";
             if (e.Equals(".ps1", StringComparison.OrdinalIgnoreCase) || e.Equals(".bat", StringComparison.OrdinalIgnoreCase)) return "terminal";
             if (CodeExt.Contains(e)) return "code";
-            return "unknown";
+            return null; // diğer türler (.srt, .ass vb.): Windows'ta kayıtlı kendi simgesi gösterilir
         }
 
         static readonly Dictionary<string, string> pathCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

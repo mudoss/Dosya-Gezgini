@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -295,6 +295,16 @@ namespace Dosya_Gezgini
             }
             finally { bmp.UnlockBits(data); }
             return bmp;
+        }
+
+        // Video küçük resminin (film şeridi dahil) px karesi içinde kapladığı alan.
+        public static Rectangle FrameRect(Size bmp, int x, int y, int px)
+        {
+            int padX = px >= Theme.S(72) ? Math.Max(Theme.S(5), Math.Min(Theme.S(9), px / 20)) : 0;
+            int padY = px >= Theme.S(72) ? Math.Max(Theme.S(9), Math.Min(Theme.S(20), px / 9)) : 0;
+            float sc = Math.Min((float)Math.Max(1, px - padX * 2) / bmp.Width, (float)Math.Max(1, px - padY * 2) / bmp.Height);
+            int w = Math.Max(1, (int)(bmp.Width * sc)), h = Math.Max(1, (int)(bmp.Height * sc));
+            return new Rectangle(x + (px - w) / 2 - padX, y + (px - h) / 2 - padY, w + padX * 2, h + padY * 2);
         }
 
         public static void Draw(Graphics g, Bitmap bmp, int x, int y, int px, bool dim, bool w11)
