@@ -1,79 +1,77 @@
-# Dosya Gezgini
+# File Explorer
 
-Dosya Gezgini, Windows için hafif ve sekmeli bir dosya yöneticisidir.
+File Explorer is a lightweight tabbed file manager for Windows.
 
-## Ne İşe Yarar
-Dosya Gezgini, Windows'un kendi Dosya Gezgini'ne hızlı ve sekmeli bir alternatiftir: dosyalara göz atmak, klasörler arasında gezinmek ve yerel dosyaları yönetmek için tasarlanmıştır.
-
----
-
-## Program Özellikleri
-
-- **📑 Sekmeli gezinme**: birden fazla klasörü ayrı sekmelerde aynı anda açın.
-- **🚀 Çok hızlı**: klasör okuma ve dosya listeleme en hızlı biçimde yapılır.
-- **🌙 Koyu arayüz**: göz yormayan, sade koyu tema.
-- **📦 Tek dosya**: kurulum gerektirmeyen taşınabilir program.
-- **🗜️ Arşivler klasör gibi**: ZIP, RAR ve 7z dosyalarını (kendinden açılan `.exe` arşivleri dahil) önce çıkarmadan açın.
-- **🖼️ Zengin küçük resimler**: resimler, videolar ve mp3 / flac / m4a dosyalarına gömülü albüm kapakları; yüklenemeyen küçük resim kendiliğinden yeniden denenir.
-- **⚡ Hızlı başlangıç**: Windows ile arka planda başlar, bir klasör anında açılır; Ayarlar'dan kapatılabilir.
-- **💬 Altyazı simgesi**: `.srt`, `.ass`, `.ssa`, `.sub`, `.vtt` dosyaları, yanındaki videonun küçük resmiyle aynı boyut ve hizada kendi SRT simgesiyle gösterilir.
-- **🎨 Windows 10 / 11 görünümü**: Windows sürümünüze ve vurgu renginize uyar.
+## What It Is Used For
+File Explorer is a fast, tabbed alternative to the default Windows File Explorer, designed for seamless file browsing, directory navigation, and local file management.
 
 ---
 
-## Ekran Görüntüleri
+## Program Features
 
-![Önizleme](docs/screenshots/main-window.png)
-
----
-
-## Nasıl Kullanılır
-
-1. Dosya Gezgini'ni başlatın.
-2. Sekmelerle birden fazla klasörü aynı anda açın.
-3. Gezinin, kopyalayın, taşıyın ya da dosyaları yönetin.
-
----
-
-## İndirme ve Kurulum
-
-1. [Releases](https://github.com/mudoss/Dosya-Gezgini/releases) sayfasından `Dosya.Gezgini-Setup.exe` (kurulum) ya da `Dosya.Gezgini.zip` (taşınabilir kopya) indirin.
-2. İlk çalıştırmada Dosya Gezgini, klasörler için seçilebilir bir dosya yöneticisi olarak kaydedilir.
-3. Windows Gezgini'ne dönmek için `unregister.bat` dosyasını çalıştırın (`Dosya Gezgini.exe --unregister`); otomatik başlangıç kaydı da silinir.
-4. Windows 10 ve Windows 11'de çalışır — gereken .NET Framework 4.x Windows ile birlikte gelir.
-
-Ayarlar `%APPDATA%\Dosya Gezgini\ayarlar.ini` dosyasında tutulur.
+- **📑 Tabbed Browsing**: Open multiple folders in separate tabs simultaneously.
+- **🚀 Lightning Fast**: Optimized directory traversal and file loading.
+- **🌙 Modern Dark UI**: Sleek, distraction-free dark interface.
+- **📦 Single Executable**: Lightweight, portable design.
+- **🗜️ Archives as folders**: open ZIP, RAR and 7z files (including self-extracting `.exe` archives) without extracting them first.
+- **🖼️ Rich thumbnails**: images, videos and album art embedded in mp3 / flac / m4a files; a failed thumbnail is retried automatically.
+- **⚡ Quick start**: starts with Windows in the background so a folder opens instantly; can be turned off in Settings.
+- **💬 Subtitle icons**: `.srt`, `.ass`, `.ssa`, `.sub` and `.vtt` files get their own SRT icon, sized and aligned with the thumbnail of the matching video.
+- **🎨 Windows 10 / 11 look**: follows your Windows version and accent colour.
 
 ---
 
-## Klavye Kısayolları
+## Screenshots / Previews
 
-| Tuşlar | İşlem |
+![Preview](docs/screenshots/main-window.png)
+
+---
+
+## How to Use
+
+1. Launch File Explorer.
+2. Use tabs to open multiple directories at once.
+3. Navigate, copy, move, or manage files effortlessly.
+
+---
+
+## Download & Install
+
+1. Download `Dosya.Gezgini-Setup.exe` (installer) or `Dosya.Gezgini.zip` (portable copy) from the [Releases](https://github.com/mudoss/Dosya-Gezgini/releases) page.
+2. The first start registers File Explorer as a selectable default file manager for folders.
+3. To go back to Windows Explorer, run `unregister.bat` (or `Dosya Gezgini.exe --unregister`); it also removes the auto-start entry.
+4. Runs on Windows 10 and Windows 11 — the .NET Framework 4.x it needs is already part of Windows.
+
+Settings are stored in `%APPDATA%\Dosya Gezgini\ayarlar.ini`.
+
+## Keyboard Shortcuts
+
+| Keys | Action |
 |---|---|
-| `Ctrl+T` | Yeni sekme |
-| `Ctrl+W` | Sekmeyi kapat |
-| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Sonraki / önceki sekme |
-| `Ctrl+1..9` | Numaralı sekmeye git |
-| `Ctrl+Shift+T` | Kapatılan sekmeyi geri aç |
-| `Alt+Left` / `Alt+Right` / `Alt+Up` | Geri / ileri / üst klasör |
-| `Backspace` | Bir üst klasör |
-| `F2` | Yeniden adlandır (çoklu seçimde toplu) |
-| `Del` / `Shift+Del` | Geri Dönüşüm Kutusu'na / kalıcı sil |
-| `Ctrl+C` / `Ctrl+X` / `Ctrl+V` | Kopyala / kes / yapıştır |
-| `Ctrl+L` | Adres çubuğu |
-| `Ctrl+F` | Süzgeç |
-| `Ctrl+Shift+N` | Yeni klasör |
-| `F5` | Yenile |
-| `Alt+Enter` | Özellikler |
-| Farenin geri / ileri tuşları | Geri / ileri |
+| `Ctrl+T` | New tab |
+| `Ctrl+W` | Close tab |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
+| `Ctrl+1..9` | Go to tab |
+| `Ctrl+Shift+T` | Reopen closed tab |
+| `Alt+Left` / `Alt+Right` / `Alt+Up` | Back / forward / up |
+| `Backspace` | Up one folder |
+| `F2` | Rename (batch for multiple selection) |
+| `Del` / `Shift+Del` | Recycle Bin / delete permanently |
+| `Ctrl+C` / `Ctrl+X` / `Ctrl+V` | Copy / cut / paste |
+| `Ctrl+L` | Address bar |
+| `Ctrl+F` | Filter |
+| `Ctrl+Shift+N` | New folder |
+| `F5` | Refresh |
+| `Alt+Enter` | Properties |
+| Mouse back / forward buttons | Back / forward |
 
 ---
 
-## Lisans
+## License
 
-Dosya Gezgini **PolyForm Noncommercial License 1.0.0** ile lisanslıdır — bkz. [LICENSE](LICENSE) veya <https://polyformproject.org/licenses/noncommercial/1.0.0>.
+File Explorer is licensed under the **PolyForm Noncommercial License 1.0.0** — see [LICENSE](LICENSE) or <https://polyformproject.org/licenses/noncommercial/1.0.0>.
 
-- **İzin verilen:** kişisel ve diğer ticari olmayan kullanım (inceleme, hobi projeleri, özel eğlence, araştırma, ticari olmayan kuruluşlar).
-- **Yasak:** ticari kullanım, ticari dağıtım ve programın satılması.
+- **Allowed:** personal and other non-commercial use (study, hobby projects, private entertainment, research, non-commercial organizations).
+- **Not allowed:** commercial use, commercial distribution, or selling the software.
 
-Copyright (c) 2026 mudoss. Ticari lisans için yazarla iletişime geçin.
+Copyright (c) 2026 mudoss. For commercial licensing, contact the author.
