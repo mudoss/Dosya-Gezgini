@@ -17,6 +17,7 @@ File Explorer is a fast, tabbed alternative to the default Windows File Explorer
 - **🖼️ Rich thumbnails**: images, videos and album art embedded in mp3 / flac / m4a files; a failed thumbnail is retried automatically.
 - **⚡ Quick start**: starts with Windows in the background so a folder opens instantly; can be turned off in Settings.
 - **💬 Subtitle icons**: `.srt`, `.ass`, `.ssa`, `.sub` and `.vtt` files get their own SRT icon, sized and aligned with the thumbnail of the matching video.
+- **🔒 Why a file could not be deleted**: when something is in use or access is denied, File Explorer names the program that is holding it (or the missing permission) instead of a generic error.
 - **🎨 Windows 10 / 11 look**: follows your Windows version and accent colour.
 
 ---

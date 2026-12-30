@@ -582,17 +582,16 @@ namespace Dosya_Gezgini
                 // Sahip pencere verilmez: kabuk, başka iş parçacığındaki ana pencereyi devre dışı bırakıp odağını alıyordu.
                 try { Native.DeleteShell(IntPtr.Zero, arr, !permanent); } catch { }
                 DriveCache.RefreshSpace();
+                // Neden araştırması da arka planda yapılır; arayüz beklemez.
+                var failed = arr.Where(p => File.Exists(p) || Directory.Exists(p)).ToList();
+                var why = new List<DeleteReason.Group>();
+                if (failed.Count > 0) try { why = DeleteReason.Analyze(failed); } catch { }
                 try
                 {
                     owner.BeginInvoke((Action)(() =>
                     {
                         if (done != null) done();
-                        int left = arr.Count(p => File.Exists(p) || Directory.Exists(p));
-                        if (left == 0) return;
-                        bool chk;
-                        Dialogs.Choice(owner, Theme.L("Silme", "Delete"),
-                            Theme.L(left + " öğe silinemedi (kullanımda olabilir veya izin yok).", left + " items could not be deleted (in use or access denied)."),
-                            new[] { Theme.L("Tamam", "OK") }, 0, null, out chk);
+                        if (failed.Count > 0) DeleteReason.Show(owner, failed.Count, why);
                     }));
                 }
                 catch { }

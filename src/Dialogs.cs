@@ -30,7 +30,7 @@ namespace Dosya_Gezgini
             using (var d = new BaseDialog(title, 460))
             {
                 int m = Theme.S(20);
-                var lbl = new Label { Left = m, Top = m, AutoSize = true, MaximumSize = new Size(d.ClientSize.Width - 2 * m, 0), Text = msg, ForeColor = Theme.Text };
+                var lbl = new Label { Left = m, Top = m, AutoSize = true, MaximumSize = new Size(d.ClientSize.Width - 2 * m, 0), Text = msg, ForeColor = Theme.Text, UseMnemonic = false };
                 d.Controls.Add(lbl);
                 int y = lbl.PreferredHeight + m + Theme.S(14);
                 CheckRow cr = null;
